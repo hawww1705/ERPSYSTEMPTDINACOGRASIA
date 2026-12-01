@@ -7,10 +7,7 @@ use App\Models\Invoice;
 use App\Models\StockBatch;
 use App\Models\SupplierPayable;
 use App\Models\WorkOrder;
-use OpenSpout\Common\Entity\Row;
-use OpenSpout\Common\Entity\Style\CellAlignment;
-use OpenSpout\Common\Entity\Style\Style;
-use OpenSpout\Writer\XLSX\Writer;
+use App\Support\SimpleXlsxWriter;
 
 class ReportService
 {
@@ -202,45 +199,13 @@ class ReportService
     {
         $tmpFile = tempnam(sys_get_temp_dir(), 'dinaco_rpt_') . '.xlsx';
 
-        $writer = new Writer();
-        $writer->openToFile($tmpFile);
-
-        $titleStyle = (new Style())
-            ->setFontBold()
-            ->setFontSize(13)
-            ->setFontColor('4A2C4A');
-
-        $subtitleStyle = (new Style())
-            ->setFontSize(10)
-            ->setFontColor('8B7A8F');
-
-        $headerStyle = (new Style())
-            ->setFontBold()
-            ->setFontSize(10)
-            ->setFontColor('4A2C4A')
-            ->setBackgroundColor('FBCFE8')
-            ->setCellAlignment(CellAlignment::CENTER);
-
-        $writer->addRow(Row::fromValues(['PT DINACO GRASIA — ' . strtoupper($report['title'])], $titleStyle));
-        $writer->addRow(Row::fromValues(["Periode: {$startDate} s/d {$endDate}  |  Dicetak: " . now()->format('d/m/Y H:i')], $subtitleStyle));
-        $writer->addRow(Row::fromValues([]));
-        $writer->addRow(Row::fromValues($report['columns'], $headerStyle));
-
-        $currencyCols = $report['currency_cols'] ?? [];
-        foreach ($report['rows'] as $row) {
-            $values = [];
-            foreach ($row as $i => $val) {
-                if (in_array($i, $currencyCols, true) && is_numeric($val)) {
-                    $values[] = (float) $val;
-                } else {
-                    $values[] = $val;
-                }
-            }
-            $writer->addRow(Row::fromValues($values));
-        }
-
-        $writer->close();
-
-        return $tmpFile;
+        return SimpleXlsxWriter::writeToFile(
+            $tmpFile,
+            'PT DINACO GRASIA — ' . strtoupper($report['title']),
+            "Periode: {$startDate} s/d {$endDate}  |  Dicetak: " . now()->format('d/m/Y H:i'),
+            $report['columns'],
+            $report['rows'],
+            $report['currency_cols'] ?? []
+        );
     }
 }
