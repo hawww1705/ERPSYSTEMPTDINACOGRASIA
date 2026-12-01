@@ -27,7 +27,7 @@ Seluruh antarmuka berbahasa Indonesia dengan konsep desain **Modern, Minimal, Gi
 
 - **Framework**: Laravel 12 (PHP 8.2+), Blade + Tailwind CSS v4 + Alpine.js, Vite
 - **Visualisasi & Ikon**: ApexCharts, Lucide Icons, Google Fonts *Plus Jakarta Sans*
-- **Ekspor**: `barryvdh/laravel-dompdf` (PDF) & `phpoffice/phpspreadsheet` (Excel `.xlsx`)
+- **Ekspor**: `barryvdh/laravel-dompdf` (PDF) & `openspout/openspout` (Excel `.xlsx`, tanpa ketergantungan `ext-gd`)
 - **Database**: SQLite (default demo siap pakai di `database/database.sqlite`), siap pindah ke MySQL cukup melalui `.env`
 - **Pola Arsitektur**:
   - **Config-Driven CRUD**: Semua definisi resource standar terpusat di [`config/erp_resources.php`](config/erp_resources.php), dilayani oleh satu [`CrudController`](app/Http/Controllers/CrudController.php), [`CrudFormRequest`](app/Http/Requests/CrudFormRequest.php), serta view [`crud/index.blade.php`](resources/views/crud/index.blade.php) dan [`crud/form.blade.php`](resources/views/crud/form.blade.php). Menambah modul CRUD baru cukup menambah 1 entri array pada file konfigurasi.

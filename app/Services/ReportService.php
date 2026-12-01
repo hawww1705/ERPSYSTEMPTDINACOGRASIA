@@ -7,10 +7,10 @@ use App\Models\Invoice;
 use App\Models\StockBatch;
 use App\Models\SupplierPayable;
 use App\Models\WorkOrder;
-use PhpOffice\PhpSpreadsheet\Spreadsheet;
-use PhpOffice\PhpSpreadsheet\Style\Alignment;
-use PhpOffice\PhpSpreadsheet\Style\Fill;
-use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use OpenSpout\Common\Entity\Row;
+use OpenSpout\Common\Entity\Style\CellAlignment;
+use OpenSpout\Common\Entity\Style\Style;
+use OpenSpout\Writer\XLSX\Writer;
 
 class ReportService
 {
@@ -200,54 +200,46 @@ class ReportService
 
     public function buildExcel(array $report, string $startDate, string $endDate): string
     {
-        $spreadsheet = new Spreadsheet();
-        $sheet = $spreadsheet->getActiveSheet();
-        $sheet->setTitle('Laporan ERP');
+        $tmpFile = tempnam(sys_get_temp_dir(), 'dinaco_rpt_') . '.xlsx';
 
-        $colCount = count($report['columns']);
-        $lastCol = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($colCount);
+        $writer = new Writer();
+        $writer->openToFile($tmpFile);
 
-        $sheet->setCellValue('A1', 'PT DINACO GRASIA — ' . strtoupper($report['title']));
-        $sheet->mergeCells("A1:{$lastCol}1");
-        $sheet->getStyle('A1')->getFont()->setBold(true)->setSize(14)->getColor()->setRGB('4A2C4A');
+        $titleStyle = (new Style())
+            ->setFontBold()
+            ->setFontSize(13)
+            ->setFontColor('4A2C4A');
 
-        $sheet->setCellValue('A2', "Periode: {$startDate} s/d {$endDate}  |  Dicetak: " . now()->format('d/m/Y H:i'));
-        $sheet->mergeCells("A2:{$lastCol}2");
-        $sheet->getStyle('A2')->getFont()->setSize(10)->getColor()->setRGB('8B7A8F');
+        $subtitleStyle = (new Style())
+            ->setFontSize(10)
+            ->setFontColor('8B7A8F');
 
-        // Header Row
-        $headerRow = 4;
-        foreach ($report['columns'] as $i => $colName) {
-            $colLetter = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($i + 1);
-            $sheet->setCellValue("{$colLetter}{$headerRow}", $colName);
-        }
-        $sheet->getStyle("A{$headerRow}:{$lastCol}{$headerRow}")->applyFromArray([
-            'font' => ['bold' => true, 'color' => ['rgb' => '4A2C4A']],
-            'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => 'FBCFE8']],
-            'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER],
-        ]);
+        $headerStyle = (new Style())
+            ->setFontBold()
+            ->setFontSize(10)
+            ->setFontColor('4A2C4A')
+            ->setBackgroundColor('FBCFE8')
+            ->setCellAlignment(CellAlignment::CENTER);
 
-        // Data Rows
-        $rowIdx = 5;
+        $writer->addRow(Row::fromValues(['PT DINACO GRASIA — ' . strtoupper($report['title'])], $titleStyle));
+        $writer->addRow(Row::fromValues(["Periode: {$startDate} s/d {$endDate}  |  Dicetak: " . now()->format('d/m/Y H:i')], $subtitleStyle));
+        $writer->addRow(Row::fromValues([]));
+        $writer->addRow(Row::fromValues($report['columns'], $headerStyle));
+
         $currencyCols = $report['currency_cols'] ?? [];
         foreach ($report['rows'] as $row) {
+            $values = [];
             foreach ($row as $i => $val) {
-                $colLetter = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($i + 1);
-                $sheet->setCellValue("{$colLetter}{$rowIdx}", $val);
                 if (in_array($i, $currencyCols, true) && is_numeric($val)) {
-                    $sheet->getStyle("{$colLetter}{$rowIdx}")->getNumberFormat()->setFormatCode('#,##0');
+                    $values[] = (float) $val;
+                } else {
+                    $values[] = $val;
                 }
             }
-            $rowIdx++;
+            $writer->addRow(Row::fromValues($values));
         }
 
-        foreach (range(1, $colCount) as $idx) {
-            $sheet->getColumnDimension(\PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($idx))->setAutoSize(true);
-        }
-
-        $tmpFile = tempnam(sys_get_temp_dir(), 'dinaco_rpt_') . '.xlsx';
-        $writer = new Xlsx($spreadsheet);
-        $writer->save($tmpFile);
+        $writer->close();
 
         return $tmpFile;
     }

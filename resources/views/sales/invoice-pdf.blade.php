@@ -24,8 +24,13 @@
     <table class="header-table">
         <tr>
             <td style="width: 60%; vertical-align: top;">
-                @if(file_exists(public_path('images/logo.png')))
+                @if(extension_loaded('gd') && file_exists(public_path('images/logo.png')))
                     <img src="{{ public_path('images/logo.png') }}" style="height: 36px; margin-bottom: 6px;">
+                @else
+                    <div style="margin-bottom: 6px;">
+                        <span style="display: inline-block; width: 28px; height: 28px; line-height: 28px; text-align: center; border-radius: 14px; background: #F472B6; color: #FFFFFF; font-weight: bold; font-size: 11px; margin-right: 6px;">DG</span>
+                        <span style="font-size: 16px; font-weight: bold; color: #4A2C4A;">Dinaco Grasia</span>
+                    </div>
                 @endif
                 <div style="font-weight: bold; font-size: 13px;">{{ $company->company_name }}</div>
                 <div class="muted">{{ $company->address }}, {{ $company->city }}</div>
